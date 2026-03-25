@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【ユキT数突】正負の数：綱引き判定エクスプローラー</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Kaisei+Decol:wght@500&display=swap');
+        
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #f0f4f8;
+            color: #2d3748;
+        }
+
+        .handwritten {
+            font-family: 'Kaisei Decol', serif;
+        }
+
+        .tug-rope {
+            height: 8px;
+            background: repeating-linear-gradient(
+                45deg,
+                #a0aec0,
+                #a0aec0 10px,
+                #cbd5e0 10px,
+                #cbd5e0 20px
+            );
+            position: relative;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .center-mark {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            width: 4px;
+            height: 48px;
+            background-color: #e53e3e;
+            transform: translateX(-50%);
+            z-index: 10;
+        }
+
+        .team-card {
+            transition: all 0.3s ease;
+        }
+
+        .math-box {
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+            font-size: 1.5rem;
+        }
+
+        /* チームカラー */
+        .red-team { color: #e53e3e; }
+        .white-team { color: #4a5568; }
+
+        input[type="range"] {
+            accent-color: currentColor;
+        }
+    </style>
+    <!-- Chosen Palette: Scholarly Blue & Team Colors (Slate #2d3748, Crimson #e53e3e, Sky #ebf8ff) -->
+    <!-- Application Structure Plan: 
+         1. Intro Section: Highlighting Tia's "Math is like Language" concept.
+         2. Interactive Arena: A tug-of-war visual where users input "Strength" for two teams.
+         3. Language Translator: Converting the numeric result into a descriptive sentence.
+         4. Mathematical Formalization: Showing how (+x) + (-y) leads to the conclusion.
+         5. Educational Summary: Why directed numbers are better for "judging" results.
+    -->
+    <!-- Visualization & Content Choices:
+         - Goal: Explain the necessity of positive and negative numbers for comparing opposite forces.
+         - Presentation: CSS-based rope animation and dynamic "Judgement" text.
+         - Interaction: Sliders for team strengths (0 to 10).
+         - Justification: Visualizing "Opposite Directions" is the first step in vectors and signed numbers.
+         - CONFIRMATION: NO SVG graphics used. NO Mermaid JS used.
+    -->
+</head>
+<body class="p-0 m-0 min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 shadow-sm sticky top-0 z-50">
+        <div class="max-w-4xl mx-auto px-6 py-4 flex justify-between items-center">
+            <h1 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                <span class="text-red-500">🚩</span> ユキT数突：はじめての数学
+            </h1>
+            <div class="text-xs font-bold text-slate-400">2026年度 新中1応援企画</div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 py-8 space-y-12">
+
+        <!-- Section 1: Introduction -->
+        <section class="text-center space-y-4">
+            <h2 class="text-2xl md:text-3xl font-bold text-slate-800">
+                算数では表せない「強さ」を数学で測ろう
+            </h2>
+            <p class="text-slate-600 leading-relaxed max-w-2xl mx-auto">
+                「赤組が強い」「白組が押している」...<br>
+                国語なら言葉で説明できるこの状況を、数学は「数字」という共通の言葉でズバッと判定しますわ。
+            </p>
+        </section>
+
+        <!-- Section 2: Interactive Tug-of-War -->
+        <section class="bg-white rounded-3xl shadow-xl border border-slate-100 p-6 md:p-10">
+            
+            <!-- The Visual Rope Area -->
+            <div class="relative py-12 mb-12 overflow-hidden bg-slate-50 rounded-2xl border-dashed border-2 border-slate-200">
+                <div class="center-mark"></div>
+                <!-- Numbers on scale -->
+                <div class="absolute top-2 w-full flex justify-between px-4 text-[10px] text-slate-300 font-bold">
+                    <span>-10 (白組の勝ち)</span>
+                    <span>0 (引き分け)</span>
+                    <span>+10 (赤組の勝ち)</span>
+                </div>
+                
+                <div id="rope-container" class="tug-rope w-full">
+                    <!-- Ribbon on the rope -->
+                    <div class="absolute top-[-10px] left-1/2 w-4 h-6 bg-yellow-400 rounded-sm shadow-md transform -translateX-1/2"></div>
+                </div>
+            </div>
+
+            <!-- Inputs and Results -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+                
+                <!-- Left: Team Controls -->
+                <div class="space-y-8">
+                    <!-- White Team (Left/Negative) -->
+                    <div class="team-card p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="font-bold text-slate-700">白組の力 (負の数)</span>
+                            <span id="white-val" class="math-box text-slate-800">-0</span>
+                        </div>
+                        <input type="range" id="white-slider" min="0" max="10" step="1" value="0" class="w-full white-team cursor-pointer">
+                    </div>
+
+                    <!-- Red Team (Right/Positive) -->
+                    <div class="team-card p-4 rounded-2xl bg-red-50 border border-red-100">
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="font-bold text-red-700">赤組の力 (正の数)</span>
+                            <span id="red-val" class="math-box text-red-600">+0</span>
+                        </div>
+                        <input type="range" id="red-slider" min="0" max="10" step="1" value="0" class="w-full red-team cursor-pointer">
+                    </div>
+                </div>
+
+                <!-- Right: Judgement & Math -->
+                <div class="flex flex-col h-full space-y-6">
+                    <div class="bg-slate-800 text-white rounded-2xl p-6 flex-grow shadow-lg">
+                        <h3 class="text-sm font-bold text-slate-400 uppercase tracking-widest mb-4">数学による「判定」</h3>
+                        <p id="judgement-text" class="text-xl md:text-2xl font-bold leading-snug">
+                            まだ試合は始まっていないようですわ。
+                        </p>
+                        <div class="mt-8 pt-6 border-t border-slate-700">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs text-slate-400">数学の式：</span>
+                                <span id="math-formula" class="math-box text-orange-400">(+0) + (-0) = 0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Section 3: Educational Content -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="p-6 bg-white rounded-2xl shadow-sm border border-slate-100">
+                <div class="text-2xl mb-2">💬</div>
+                <h4 class="font-bold text-slate-800 mb-2">言葉（国語）で言うと</h4>
+                <p class="text-sm text-slate-600 leading-relaxed">
+                    「右に5の力、左に3の力で引いたら、右が2だけ強い」と長々と説明する必要があります。
+                </p>
+            </div>
+            <div class="p-6 bg-white rounded-2xl shadow-sm border border-slate-100 ring-2 ring-orange-100">
+                <div class="text-2xl mb-2">🔢</div>
+                <h4 class="font-bold text-slate-800 mb-2">数学で言うと</h4>
+                <p class="text-sm text-slate-600 leading-relaxed">
+                    <span class="math-expr">(+5) + (-3) = +2</span><br>
+                    これだけで「どちらがどれだけ強いか」を完璧に表現できるのですわ！
+                </p>
+            </div>
+            <div class="p-6 bg-white rounded-2xl shadow-sm border border-slate-100">
+                <div class="text-2xl mb-2">⚖️</div>
+                <h4 class="font-bold text-slate-800 mb-2">0 のすごさ</h4>
+                <p class="text-sm text-slate-600 leading-relaxed">
+                    両方が同じ力ならピッタリ <span class="math-expr">0</span>。動かない（引き分け）という状態を「0」と呼ぶのが数学のルールです。
+                </p>
+            </div>
+        </section>
+
+        <!-- Footer Note -->
+        <section class="text-center py-10">
+            <p class="handwritten text-lg text-slate-500 italic">
+                「数学は、世界を正しく測るための、新しい言葉なんですわ。」
+            </p>
+            <p class="mt-4 text-xs text-slate-400 font-bold">
+                ユキT数突 - 2026 New Season Project
+            </p>
+        </section>
+
+    </main>
+
+    <script>
+        // --- State ---
+        let redPower = 0;
+        let whitePower = 0;
+
+        // --- DOM ---
+        const redSlider = document.getElementById('red-slider');
+        const whiteSlider = document.getElementById('white-slider');
+        const redValDisp = document.getElementById('red-val');
+        const whiteValDisp = document.getElementById('white-val');
+        const rope = document.getElementById('rope-container');
+        const judgement = document.getElementById('judgement-text');
+        const formula = document.getElementById('math-formula');
+
+        // --- Init ---
+        function update() {
+            redPower = parseInt(redSlider.value);
+            whitePower = parseInt(whiteSlider.value);
+
+            // Update displays
+            redValDisp.textContent = `+${redPower}`;
+            whiteValDisp.textContent = `-${whitePower}`;
+
+            // Calculate movement
+            const total = redPower - whitePower;
+            const shiftPercent = total * 5; // -50% to +50%
+            rope.style.transform = `translateX(${shiftPercent}%)`;
+
+            // Math Formula
+            formula.textContent = `(+${redPower}) + (-${whitePower}) = ${total > 0 ? '+' : ''}${total}`;
+
+            // Judgement Text
+            if (total === 0) {
+                if (redPower === 0) {
+                    judgement.textContent = "まだ試合は始まっていないようですわ。";
+                } else {
+                    judgement.textContent = "力がピッタリつり合っています！これぞ数学の「0（ゼロ）」の状態ですわ！";
+                }
+            } else if (total > 0) {
+                judgement.textContent = `赤組が「${total}」だけリード！数学の言葉で言えば「プラスの状態」ですわね。`;
+            } else {
+                judgement.textContent = `白組が「${Math.abs(total)}」だけリード！数学の言葉で言えば「マイナスの状態」ですわ。`;
+            }
+        }
+
+        redSlider.addEventListener('input', update);
+        whiteSlider.addEventListener('input', update);
+
+        window.onload = update;
+    </script>
+</body>
+</html>
