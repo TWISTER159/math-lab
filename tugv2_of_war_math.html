@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【ユキT数突】正負の数：勢力判定シミュレーター</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Kaisei+Decol:wght@500&display=swap');
+        
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+
+        .math-expr {
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+        }
+
+        .tug-rope {
+            height: 12px;
+            background: repeating-linear-gradient(45deg, #94a3b8, #94a3b8 10px, #cbd5e1 10px, #cbd5e1 20px);
+            position: relative;
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .win-badge {
+            transition: all 0.5s ease;
+            transform: scale(0.8);
+            opacity: 0;
+        }
+        .win-badge.active {
+            transform: scale(1);
+            opacity: 1;
+        }
+
+        input[type="range"] {
+            accent-color: currentColor;
+        }
+    </style>
+    <!-- Chosen Palette: Logic & Power (Crimson #e11d48, Royal Blue #2563eb, Slate #1e293b) -->
+    <!-- Application Structure Plan:
+         1. Interactive Tug-of-War: Visual representation of opposing forces.
+         2. Dynamic Power Display: Real-time update of who is winning.
+         3. Result Message: Explicit "Red Wins" or "Blue Wins" to reduce mental resistance.
+         4. Mathematical Formula: Linking the visual result to (+A) + (-B) = C.
+    -->
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="max-w-2xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-100">
+        
+        <!-- Result Header -->
+        <div id="header-bg" class="bg-slate-100 p-8 text-center transition-colors duration-500">
+            <div id="win-status" class="win-badge inline-block px-6 py-2 rounded-full bg-white shadow-md text-sm font-bold tracking-widest mb-4">
+                READY
+            </div>
+            <h2 id="judgement-main" class="text-3xl font-black mb-2">
+                勢力を判定します
+            </h2>
+            <p id="judgement-sub" class="text-slate-500 font-medium">スライダーを動かして「力」を込めてください</p>
+        </div>
+
+        <!-- Simulation Stage -->
+        <div class="p-8 space-y-10">
+            
+            <!-- Rope -->
+            <div class="relative py-10 overflow-hidden bg-slate-50 rounded-xl border-2 border-dashed border-slate-200">
+                <div class="absolute inset-0 flex items-center justify-center">
+                    <div class="w-1 h-20 bg-slate-300 z-0"></div>
+                </div>
+                <div id="rope" class="tug-rope w-full z-10">
+                    <div class="absolute top-[-8px] left-1/2 w-6 h-8 bg-yellow-400 rounded shadow-lg -translate-x-1/2"></div>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Blue/Minus Team -->
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-blue-600">マイナス勢力（青）</span>
+                        <span id="blue-label" class="text-2xl font-black text-blue-700 math-expr">-0</span>
+                    </div>
+                    <input type="range" id="blue-slider" min="0" max="10" step="1" value="0" class="w-full text-blue-500">
+                </div>
+
+                <!-- Red/Plus Team -->
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-red-600">プラス勢力（赤）</span>
+                        <span id="red-label" class="text-2xl font-black text-red-700 math-expr">+0</span>
+                    </div>
+                    <input type="range" id="red-slider" min="0" max="10" step="1" value="0" class="w-full text-red-500">
+                </div>
+            </div>
+
+            <!-- Formula Box -->
+            <div class="bg-slate-900 rounded-2xl p-6 text-center shadow-inner">
+                <p class="text-slate-500 text-xs font-bold mb-2 uppercase tracking-widest">数学の言葉で翻訳すると：</p>
+                <div id="formula" class="text-2xl md:text-3xl font-bold text-white math-expr">
+                    (+0) + (-0) = 0
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <p class="mt-8 text-slate-400 text-sm font-medium">アウロステル学苑：数学は「世界を測る言葉」ですわ</p>
+
+    <script>
+        const redSlider = document.getElementById('red-slider');
+        const blueSlider = document.getElementById('blue-slider');
+        const redLabel = document.getElementById('red-label');
+        const blueLabel = document.getElementById('blue-label');
+        const rope = document.getElementById('rope');
+        const headerBg = document.getElementById('header-bg');
+        const winStatus = document.getElementById('win-status');
+        const judgeMain = document.getElementById('judgement-main');
+        const judgeSub = document.getElementById('judgement-sub');
+        const formula = document.getElementById('formula');
+
+        function update() {
+            const r = parseInt(redSlider.value);
+            const b = parseInt(blueSlider.value);
+            const total = r - b;
+
+            // Labels
+            redLabel.textContent = `+${r}`;
+            blueLabel.textContent = `-${b}`;
+
+            // Rope move
+            rope.style.transform = `translateX(${total * 5}%)`;
+
+            // Formula
+            formula.textContent = `(+${r}) + (-${b}) = ${total > 0 ? '+' : ''}${total}`;
+
+            // Visual Judgement
+            winStatus.classList.add('active');
+            if (total > 0) {
+                headerBg.className = "bg-red-500 p-8 text-center text-white transition-all duration-500";
+                winStatus.textContent = "RED WINS!";
+                winStatus.className = "win-badge active inline-block px-6 py-2 rounded-full bg-white shadow-md text-xs font-black text-red-600 mb-4";
+                judgeMain.textContent = `赤の勝ち！（プラス${total}）`;
+                judgeSub.textContent = `赤い勢力が ${total}人分、生き残っています。`;
+            } else if (total < 0) {
+                headerBg.className = "bg-blue-600 p-8 text-center text-white transition-all duration-500";
+                winStatus.textContent = "BLUE WINS!";
+                winStatus.className = "win-badge active inline-block px-6 py-2 rounded-full bg-white shadow-md text-xs font-black text-blue-600 mb-4";
+                judgeMain.textContent = `青の勝ち！（マイナス${Math.abs(total)}）`;
+                judgeSub.textContent = `青い勢力が ${Math.abs(total)}人分、生き残っています。`;
+            } else {
+                headerBg.className = "bg-slate-100 p-8 text-center text-slate-800 transition-all duration-500";
+                winStatus.textContent = r === 0 ? "READY" : "DRAW";
+                winStatus.className = "win-badge active inline-block px-6 py-2 rounded-full bg-white shadow-md text-xs font-black text-slate-400 mb-4";
+                judgeMain.textContent = r === 0 ? "勢力を判定します" : "引き分け（ゼロ）";
+                judgeSub.textContent = r === 0 ? "スライダーを動かして力を込めてください" : "両方の勢力が消滅しました。";
+            }
+        }
+
+        redSlider.addEventListener('input', update);
+        blueSlider.addEventListener('input', update);
+        update();
+    </script>
+</body>
+</html>
